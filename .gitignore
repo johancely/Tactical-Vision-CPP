@@ -1,0 +1,11 @@
+build/
+bin/
+.vs/
+out/
+*.exe
+*.dll
+*.mp4
+*.avi
+*.o
+*.obj
+.vscode/

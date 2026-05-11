@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Táctico</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #060608;
+      --panel: #101014;
+      --border: rgba(255,255,255,0.08);
+      --accent: #00FFA3;
+      --accent2: #0088FF;
+      --muted: #555;
+      --r: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: #fff;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 72px;
+      background: rgba(8,8,10,0.9);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 0;
+      gap: 28px;
+      flex-shrink: 0;
+    }
+    .logo {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--accent), #009060);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: #000; font-size: 18px;
+      box-shadow: 0 0 18px rgba(0,255,163,.35);
+    }
+    .nav-ico { width: 22px; height: 22px; color: var(--muted); cursor: pointer; transition: color .2s; }
+    .nav-ico:hover, .nav-ico.on { color: var(--accent); }
+
+    /* ── Main ── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 24px;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    /* ── Header ── */
+    .hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .hdr h1 {
+      font-size: 22px; font-weight: 700; letter-spacing: -.4px;
+      background: linear-gradient(90deg,#fff,#aaa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .ctrl { display: flex; gap: 14px; align-items: center; }
+
+    .tag {
+      font-family: monospace; font-size: 13px;
+      color: var(--accent);
+      background: rgba(0,255,163,.08);
+      border: 1px solid rgba(0,255,163,.2);
+      padding: 6px 12px; border-radius: 6px;
+    }
+
+    .btn {
+      display: flex; align-items: center; gap: 7px;
+      padding: 9px 18px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel); color: #ddd;
+      font-family: 'Inter', sans-serif; font-weight: 600; font-size: 13px;
+      cursor: pointer; transition: all .2s;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0,255,163,.07);
+      box-shadow: 0 0 12px rgba(0,255,163,.15);
+    }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn.primary {
+      background: var(--accent); color: #000; border: none;
+    }
+    .btn.primary:hover:not(:disabled) { background: #00e090; box-shadow: 0 0 18px rgba(0,255,163,.4); }
+
+    .file-wrap { position: relative; overflow: hidden; }
+    .file-wrap input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 99px; }
+
+    /* ── Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 18px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color .25s;
+    }
+    .panel:hover { border-color: rgba(0,255,163,.25); }
+    .panel::before, .panel::after {
+      content: ''; position: absolute;
+      width: 18px; height: 18px;
+      border: 2px solid transparent;
+      pointer-events: none; z-index: 5;
+    }
+    .panel::before { top: 10px; left: 10px; border-top-color: var(--accent); border-left-color: var(--accent); }
+    .panel::after  { bottom: 10px; right: 10px; border-bottom-color: var(--accent); border-right-color: var(--accent); }
+
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* ── Table ── */
+    .tbl-wrap { flex: 1; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      padding: 13px 16px; text-align: left;
+      color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .6px;
+      position: sticky; top: 0;
+      background: var(--panel); border-bottom: 1px solid var(--border); z-index: 10;
+    }
+    td { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,.03); }
+    tr:hover td { background: rgba(255,255,255,.02); }
+    .ca { color: var(--accent); font-weight: 700; }
+    .cb { color: var(--accent2); font-weight: 700; }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo">FC</div>
+  <svg class="nav-ico on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+    <rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+  </svg>
+  <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>
+  </svg>
+</aside>
+
+<main class="main">
+  <div class="hdr">
+    <h1>Dashboard Táctico</h1>
+    <div class="ctrl">
+      <span class="tag" id="info">Frame: — | Sin datos</span>
+      <div class="file-wrap">
+        <button class="btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Cargar CSV
+        </button>
+        <input type="file" id="csvInput" accept=".csv">
+      </div>
+      <button class="btn primary" id="playBtn" disabled>
+        <svg id="playIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        <span id="playLabel">Reproducir</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel"><canvas id="cvCam"></canvas></div>
+    <div class="panel"><canvas id="cvHeat"></canvas></div>
+    <div class="panel"><canvas id="cvPitch"></canvas></div>
+    <div class="panel">
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>X (m)</th><th>Y (m)</th>
+              <th>Vel. km/h</th><th>Dist. m</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ─── State ───────────────────────────────────────────────
+let frames = [];         // Array<Array<row>>
+let frameIdx = 0;
+let playing = false;
+let rafId   = null;
+let lastT   = 0;
+const FPS   = 15;
+const heatBuf = [];      // accumulated heat points
+const MAX_HEAT = 4000;
+
+const FIELD_W = 105, FIELD_H = 68;
+const IMG_W = 1280,  IMG_H  = 720;
+const COL_A = '#00FFA3', COL_B = '#0088FF';
+
+// ─── DOM refs ────────────────────────────────────────────
+const csvInput = document.getElementById('csvInput');
+const playBtn  = document.getElementById('playBtn');
+const playIcon = document.getElementById('playIcon');
+const playLbl  = document.getElementById('playLabel');
+const infoTag  = document.getElementById('info');
+const tbody    = document.getElementById('tbody');
+
+// ─── Canvas setup (simple – no DPR complications) ────────
+function canvas(id) {
+  const el = document.getElementById(id);
+  return { el, ctx: el.getContext('2d') };
+}
+const cam   = canvas('cvCam');
+const heat  = canvas('cvHeat');
+const pitch = canvas('cvPitch');
+
+function fitCanvas(c) {
+  const r = c.el.parentElement.getBoundingClientRect();
+  if (c.el.width !== r.width || c.el.height !== r.height) {
+    c.el.width  = r.width;
+    c.el.height = r.height;
+  }
+}
+function fitAll() {
+  fitCanvas(cam); fitCanvas(heat); fitCanvas(pitch);
+  if (frames.length) drawFrame(frameIdx);
+}
+window.addEventListener('resize', fitAll);
+
+// ─── CSV parse ───────────────────────────────────────────
+csvInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const ok = parseCSV(ev.target.result);
+    if (!ok) return;
+    heatBuf.length = 0;
+    frameIdx = 0;
+    fitAll();
+    drawFrame(0);
+    playBtn.disabled = false;
+    infoTag.textContent = 'Frame: ' + frames[0][0].frame + '  |  ' + frames.length + ' frames';
+  };
+  reader.readAsText(file, 'utf-8');
+});
+
+function parseCSV(text) {
+  // strip BOM
+  text = text.replace(/^\uFEFF/, '');
+  const lines = text.split(/\r?\n/);
+  if (lines.length < 2) { alert('CSV vacío.'); return false; }
+
+  // detect delimiter
+  const delim = lines[0].includes(';') ? ';' : ',';
+  const hdrs  = lines[0].split(delim).map(h => h.trim());
+
+  function col(name) { return hdrs.indexOf(name); }
+
+  const iFrame = col('frame');
+  const iTeam  = col('player_team');
+  const iId    = col('player_id');
+  const iXi    = col('x_image');
+  const iYi    = col('y_image');
+  const iXf    = col('x_field');
+  const iYf    = col('y_field');
+  const iSpd   = col('speed_kmh');
+  const iDist  = col('distance_m');
+  const iBx    = col('ball_x');
+  const iBy    = col('ball_y');
+
+  if (iFrame < 0) { alert('Columna "frame" no encontrada. Verifica el CSV.'); return false; }
+
+  const map = new Map();
+  for (let i = 1; i < lines.length; i++) {
+    const r = lines[i].split(delim);
+    if (r.length < 5) continue;
+    const f = parseInt(r[iFrame]);
+    if (isNaN(f)) continue;
+    if (!map.has(f)) map.set(f, []);
+    map.get(f).push({
+      frame: f,
+      team:  parseInt(r[iTeam])  || 0,
+      id:    (r[iId] || '').trim(),
+      xi:    parseFloat(r[iXi])  || 0,
+      yi:    parseFloat(r[iYi])  || 0,
+      xf:    parseFloat(r[iXf])  || 0,
+      yf:    parseFloat(r[iYf])  || 0,
+      spd:   parseFloat(r[iSpd]) || 0,
+      dist:  parseFloat(r[iDist])|| 0,
+      bx:    parseFloat(r[iBx])  || 0,
+      by:    parseFloat(r[iBy])  || 0,
+    });
+  }
+
+  frames = [...map.values()].sort((a,b) => a[0].frame - b[0].frame);
+  if (!frames.length) { alert('No se encontraron filas válidas.'); return false; }
+  console.log('Frames cargados:', frames.length);
+  return true;
+}
+
+// ─── Playback ────────────────────────────────────────────
+playBtn.addEventListener('click', () => {
+  playing = !playing;
+  playIcon.innerHTML = playing
+    ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
+    : '<polygon points="5 3 19 12 5 21 5 3"/>';
+  playLbl.textContent = playing ? 'Pausar' : 'Reproducir';
+  if (playing) { lastT = performance.now(); rafId = requestAnimationFrame(loop); }
+  else cancelAnimationFrame(rafId);
+});
+
+function loop(t) {
+  if (!playing) return;
+  if (t - lastT > 1000 / FPS) {
+    frameIdx = (frameIdx + 1) % frames.length;
+    if (frameIdx === 0) heatBuf.length = 0; // reset heat on loop
+    drawFrame(frameIdx);
+    lastT = t;
+  }
+  rafId = requestAnimationFrame(loop);
+}
+
+// ─── Draw ────────────────────────────────────────────────
+function drawFrame(idx) {
+  const data = frames[idx];
+  infoTag.textContent = 'Frame: ' + data[0].frame + '  |  ' + (idx+1) + '/' + frames.length;
+  drawCam(data);
+  drawPitch(data);
+  updateHeat(data);
+  updateTable(data);
+}
+
+// Panel 1 – Cam simulation
+function drawCam(data) {
+  const {el, ctx} = cam;
+  const W = el.width, H = el.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Background field
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#162518'); g.addColorStop(1, '#0a1510');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // Field lines (perspective hint)
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+  ctx.lineWidth = 1;
+  [[0,H*.38,W,H*.38],[0,H*.62,W,H*.62],[W*.5,0,W*.5,H],[W*.28,0,0,H],[W*.72,0,W,H]].forEach(([x1,y1,x2,y2])=>{
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  });
+
+  const sx = W / IMG_W, sy = H / IMG_H;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+  data.forEach(p => {
+    if (!p.id || p.xi <= 0) return;
+    const cx = p.xi * sx, cy = p.yi * sy;
+    const ps = 0.5 + (cy / H) * 0.7;  // perspective scale
+    const bw = 34 * sx * ps, bh = 72 * sy * ps;
+    const col = p.team === 1 ? COL_A : (p.team === 0 ? COL_B : '#FFD700');
+    const rgb = p.team === 1 ? '0,255,163' : (p.team === 0 ? '0,136,255' : '255,215,0');
+
+    // Fill
+    ctx.fillStyle = 'rgba(' + rgb + ',0.12)';
+    ctx.fillRect(cx - bw/2, cy - bh/2, bw, bh);
+
+    // Glow corners
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+    const cl = 7;
+    ctx.beginPath();
+    // TL
+    ctx.moveTo(cx-bw/2, cy-bh/2+cl); ctx.lineTo(cx-bw/2, cy-bh/2); ctx.lineTo(cx-bw/2+cl, cy-bh/2);
+    // TR
+    ctx.moveTo(cx+bw/2-cl, cy-bh/2); ctx.lineTo(cx+bw/2, cy-bh/2); ctx.lineTo(cx+bw/2, cy-bh/2+cl);
+    // BL
+    ctx.moveTo(cx-bw/2, cy+bh/2-cl); ctx.lineTo(cx-bw/2, cy+bh/2); ctx.lineTo(cx-bw/2+cl, cy+bh/2);
+    // BR
+    ctx.moveTo(cx+bw/2-cl, cy+bh/2); ctx.lineTo(cx+bw/2, cy+bh/2); ctx.lineTo(cx+bw/2, cy+bh/2-cl);
+    ctx.stroke();
+
+    // Badge
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.roundRect(cx - 10, cy - bh/2 - 18, 20, 14, 3); ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 9px Inter';
+    ctx.fillText(p.id, cx, cy - bh/2 - 11);
+  });
+}
+
+// Panel 2 – Heatmap
+function updateHeat(data) {
+  data.forEach(p => {
+    if (p.xf > 0 && p.xf <= FIELD_W) heatBuf.push({x: p.xf, y: p.yf, t: p.team});
+  });
+  if (heatBuf.length > MAX_HEAT) heatBuf.splice(0, heatBuf.length - MAX_HEAT);
+
+  const {el, ctx} = heat;
+  const W = el.width, H = el.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const PAD = 20, fw = W - PAD*2, fh = H - PAD*2;
+  const mx = x => PAD + (x / FIELD_W) * fw;
+  const my = y => PAD + (y / FIELD_H) * fh;
+
+  ctx.globalCompositeOperation = 'screen';
+  heatBuf.forEach(p => {
+    const px = mx(p.x), py = my(p.y), r = 38;
+    const grad = ctx.createRadialGradient(px, py, 0, px, py, r);
+    if (p.t === 1) {
+      grad.addColorStop(0, 'rgba(0,255,163,0.1)'); grad.addColorStop(1, 'rgba(0,255,163,0)');
+    } else {
+      grad.addColorStop(0, 'rgba(0,136,255,0.1)'); grad.addColorStop(1, 'rgba(0,136,255,0)');
+    }
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI*2); ctx.fill();
+  });
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// Panel 3 – 2D Pitch
+function drawPitch(data) {
+  const {el, ctx} = pitch;
+  const W = el.width, H = el.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const PAD = 20, fw = W - PAD*2, fh = H - PAD*2;
+  const mx = x => PAD + (x / FIELD_W) * fw;
+  const my = y => PAD + (y / FIELD_H) * fh;
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1;
+  // Outline
+  ctx.strokeRect(PAD, PAD, fw, fh);
+  // Halfway
+  ctx.beginPath(); ctx.moveTo(PAD+fw/2, PAD); ctx.lineTo(PAD+fw/2, PAD+fh); ctx.stroke();
+  // Centre circle
+  ctx.beginPath(); ctx.arc(PAD+fw/2, PAD+fh/2, fh*0.17, 0, Math.PI*2); ctx.stroke();
+  // Centre dot
+  ctx.fillStyle='rgba(255,255,255,0.3)';
+  ctx.beginPath(); ctx.arc(PAD+fw/2, PAD+fh/2, 2, 0, Math.PI*2); ctx.fill();
+  // Penalty areas
+  ctx.strokeRect(PAD, PAD+fh*.22, fw*.15, fh*.56);
+  ctx.strokeRect(PAD+fw*.85, PAD+fh*.22, fw*.15, fh*.56);
+  // Goal areas
+  ctx.strokeRect(PAD, PAD+fh*.35, fw*.055, fh*.3);
+  ctx.strokeRect(PAD+fw*.945, PAD+fh*.35, fw*.055, fh*.3);
+
+  // Tactical line (lowest 4 of team A)
+  const defA = data.filter(p=>p.team===1&&p.xf>0).sort((a,b)=>a.xf-b.xf).slice(0,4);
+  if (defA.length >= 2) {
+    const sorted = defA.sort((a,b)=>a.yf-b.yf);
+    ctx.beginPath();
+    ctx.moveTo(mx(sorted[0].xf), my(sorted[0].yf));
+    sorted.forEach(p=>ctx.lineTo(mx(p.xf), my(p.yf)));
+    ctx.setLineDash([4,5]); ctx.strokeStyle='rgba(0,255,163,0.35)'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Players
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  data.forEach(p => {
+    if (p.xf <= 0 || p.xf > FIELD_W) return;
+    const px = mx(p.xf), py = my(p.yf);
+    const col = p.team === 1 ? COL_A : (p.team === 0 ? COL_B : '#FFD700');
+
+    ctx.shadowColor = col; ctx.shadowBlur = 12;
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI*2); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI*2); ctx.stroke();
+
+    ctx.fillStyle = '#000'; ctx.font = 'bold 7px Inter';
+    ctx.fillText(p.id, px, py);
+  });
+}
+
+// Panel 4 – Table
+function updateTable(data) {
+  tbody.innerHTML = '';
+  data
+    .filter(p => p.id && p.id !== '-1' && p.xf > 0)
+    .sort((a,b) => parseInt(a.id) - parseInt(b.id))
+    .forEach(p => {
+      const tr = document.createElement('tr');
+      const cls = p.team === 1 ? 'ca' : (p.team === 0 ? 'cb' : '');
+      tr.innerHTML =
+        '<td class="'+cls+'">'+p.id+'</td>' +
+        '<td>'+p.xf.toFixed(2)+'</td>' +
+        '<td>'+p.yf.toFixed(2)+'</td>' +
+        '<td>'+p.spd.toFixed(1)+'</td>' +
+        '<td>'+p.dist.toFixed(2)+'</td>';
+      tbody.appendChild(tr);
+    });
+}
+
+// ─── Init ─────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', fitAll);
+</script>
+</body>
+</html>
